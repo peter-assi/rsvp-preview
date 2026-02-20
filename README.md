@@ -16,6 +16,7 @@ Initial implementation is in progress with:
 ./scripts/build.sh
 ./scripts/test.sh
 ./scripts/run.sh
+./scripts/package.sh
 ```
 
 ## Planning docs
@@ -23,3 +24,4 @@ Initial implementation is in progress with:
 - PRD: `/Users/peter.assi/Projects/mentimeter/codex/rsvp-preview/PRD.md`
 - Ticket backlog: `/Users/peter.assi/Projects/mentimeter/codex/rsvp-preview/docs/TICKETS.md`
 - Codex chunk plan: `/Users/peter.assi/Projects/mentimeter/codex/rsvp-preview/docs/CODEX_EXECUTION_PLAN.md`
+- QA checklist: `/Users/peter.assi/Projects/mentimeter/codex/rsvp-preview/docs/QA.md`

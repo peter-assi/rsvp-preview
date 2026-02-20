@@ -1,3 +1,4 @@
+import AppKit
 import Combine
 import Foundation
 import RSVPPreviewReaderCore
@@ -6,6 +7,7 @@ import RSVPPreviewReaderCore
 final class AppState: ObservableObject {
     @Published var settings: ReaderSettings
     @Published var statusMessage: String = "Ready"
+    @Published var diagnosticsMessage: String = "No capture yet."
     @Published var isBusy: Bool = false
 
     let playbackEngine: PlaybackEngine
@@ -86,6 +88,13 @@ final class AppState: ObservableObject {
         statusMessage = "Stopped"
     }
 
+    func openAccessibilitySettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") else {
+            return
+        }
+        NSWorkspace.shared.open(url)
+    }
+
     private func start(mode: ReaderMode) {
         guard !isBusy else {
             return
@@ -98,12 +107,14 @@ final class AppState: ObservableObject {
 
         Task {
             do {
-                let text = try captureCoordinator.captureText(mode: mode, settings: currentSettings)
-                try playbackEngine.start(text: text, settings: currentSettings)
+                let result = try captureCoordinator.captureText(mode: mode, settings: currentSettings)
+                try playbackEngine.start(text: result.text, settings: currentSettings)
                 statusMessage = "Running"
+                diagnosticsMessage = result.sourceDescription
             } catch {
                 playbackEngine.stop()
                 statusMessage = error.localizedDescription
+                diagnosticsMessage = "Last error: \(error.localizedDescription)"
             }
             isBusy = false
         }

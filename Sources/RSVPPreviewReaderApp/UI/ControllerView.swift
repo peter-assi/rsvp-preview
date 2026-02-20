@@ -100,6 +100,15 @@ struct ControllerView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
 
+            Text(appState.diagnosticsMessage)
+                .font(.system(size: 11, weight: .regular, design: .rounded))
+                .foregroundStyle(.secondary)
+                .lineLimit(3)
+
+            Button("Open Accessibility Settings") {
+                appState.openAccessibilitySettings()
+            }
+
             Text("Hotkeys: Cmd+Shift+Y toggle, Cmd+Shift+S selection, Esc stop")
                 .font(.system(size: 11, weight: .regular, design: .rounded))
                 .foregroundStyle(.secondary)

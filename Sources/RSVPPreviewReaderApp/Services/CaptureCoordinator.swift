@@ -17,19 +17,22 @@ final class CaptureCoordinator {
         self.pdfTextExtractor = pdfTextExtractor
     }
 
-    func captureText(mode: ReaderMode, settings: ReaderSettings) throws -> String {
+    func captureText(mode: ReaderMode, settings: ReaderSettings) throws -> CaptureResult {
         switch mode {
         case .selection:
             do {
-                return try axCaptureProvider.selectedText(promptIfNeeded: true)
+                let text = try axCaptureProvider.selectedText(promptIfNeeded: true)
+                return CaptureResult(text: text, sourceDescription: "Source: Selection (Accessibility)")
             } catch CaptureError.noSelectionTextFound {
-                return try copyFallbackProvider.selectedTextViaCopyFallback()
+                let text = try copyFallbackProvider.selectedTextViaCopyFallback()
+                return CaptureResult(text: text, sourceDescription: "Source: Selection (Copy fallback)")
             }
 
         case .document:
             let documentURL = try axCaptureProvider.activeDocumentURL(promptIfNeeded: true)
             let payload = try pdfTextExtractor.extract(from: documentURL, ocrEnabled: settings.ocrEnabled)
-            return payload.text
+            let source = "Source: Document (\(payload.pageCount) pages, OCR pages: \(payload.ocrPagesUsed))"
+            return CaptureResult(text: payload.text, sourceDescription: source)
         }
     }
 }
