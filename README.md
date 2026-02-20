@@ -9,7 +9,7 @@ Initial implementation is in progress with:
 - ReaderCore parity port from the Chrome extension
 - Selection/document capture services (AX + copy fallback + PDFKit + OCR)
 - Overlay playback window, controller UI, and global hotkeys
-- Space-toggle support when Preview is frontmost
+- Hotkeys scoped to Preview frontmost (`Space`, `Esc`, `Cmd+Shift+Y`, `Cmd+Shift+S`)
 
 ## Quickstart
 

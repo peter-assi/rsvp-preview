@@ -15,16 +15,35 @@ final class HotkeyService {
 
     private var eventHandlerRef: EventHandlerRef?
     private var hotKeyRefs: [UInt32: EventHotKeyRef] = [:]
+    private var isPreviewHotkeysEnabled = false
 
     init() {
         installHotkeyHandler()
     }
 
     func registerDefaultHotkeys() {
-        registerHotkey(id: 1, keyCode: UInt32(kVK_ANSI_Y), modifiers: UInt32(cmdKey | shiftKey))
-        registerHotkey(id: 2, keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(cmdKey | shiftKey))
-        registerHotkey(id: 3, keyCode: UInt32(kVK_Space), modifiers: 0)
-        registerHotkey(id: 4, keyCode: UInt32(kVK_Escape), modifiers: 0)
+        setPreviewHotkeysEnabled(false)
+    }
+
+    func setPreviewHotkeysEnabled(_ enabled: Bool) {
+        guard enabled != isPreviewHotkeysEnabled else {
+            return
+        }
+
+        isPreviewHotkeysEnabled = enabled
+
+        if enabled {
+            registerHotkey(id: 1, keyCode: UInt32(kVK_ANSI_Y), modifiers: UInt32(cmdKey | shiftKey))
+            registerHotkey(id: 2, keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(cmdKey | shiftKey))
+            registerHotkey(id: 3, keyCode: UInt32(kVK_Space), modifiers: 0)
+            registerHotkey(id: 4, keyCode: UInt32(kVK_Escape), modifiers: 0)
+            return
+        }
+
+        unregisterHotkey(id: 1)
+        unregisterHotkey(id: 2)
+        unregisterHotkey(id: 3)
+        unregisterHotkey(id: 4)
     }
 
     private func installHotkeyHandler() {
@@ -49,6 +68,10 @@ final class HotkeyService {
     }
 
     private func registerHotkey(id: UInt32, keyCode: UInt32, modifiers: UInt32) {
+        if hotKeyRefs[id] != nil {
+            return
+        }
+
         var hotKeyRef: EventHotKeyRef?
         let hotKeyID = EventHotKeyID(signature: fourCharCode("RSVP"), id: id)
 
@@ -67,6 +90,14 @@ final class HotkeyService {
         }
 
         hotKeyRefs[id] = hotKeyRef
+    }
+
+    private func unregisterHotkey(id: UInt32) {
+        guard let ref = hotKeyRefs.removeValue(forKey: id) else {
+            return
+        }
+
+        UnregisterEventHotKey(ref)
     }
 
     fileprivate func handleRegisteredHotkey(id: UInt32) {

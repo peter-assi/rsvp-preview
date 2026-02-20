@@ -16,7 +16,9 @@ final class AppState: ObservableObject {
     private let captureCoordinator: CaptureCoordinator
     private let hotkeyService: HotkeyService
     private let overlayWindowController: OverlayWindowController
+    private let previewBundleIdentifier = "com.apple.Preview"
     private var cancellables: Set<AnyCancellable> = []
+    private var workspaceObserver: NSObjectProtocol?
 
     init(
         settingsStore: SettingsStore = SettingsStore(),
@@ -37,6 +39,8 @@ final class AppState: ObservableObject {
         bindPlayback()
         configureHotkeys()
         hotkeyService.registerDefaultHotkeys()
+        syncHotkeyRegistrationForFrontmostApp()
+        observeFrontmostAppChanges()
     }
 
     func setMode(_ mode: ReaderMode) {
@@ -162,11 +166,7 @@ final class AppState: ObservableObject {
                 return false
             }
 
-            if self.playbackEngine.isActive {
-                return true
-            }
-
-            return NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.Preview"
+            return NSWorkspace.shared.frontmostApplication?.bundleIdentifier == self.previewBundleIdentifier
         }
 
         hotkeyService.onEscape = { [weak self] in
@@ -179,5 +179,31 @@ final class AppState: ObservableObject {
     private func persistSettings() {
         settings = settings.normalized()
         settingsStore.saveSettings(settings)
+    }
+
+    private func observeFrontmostAppChanges() {
+        workspaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self else {
+                return
+            }
+
+            Task { @MainActor in
+                self.syncHotkeyRegistrationForFrontmostApp()
+            }
+        }
+    }
+
+    private func syncHotkeyRegistrationForFrontmostApp() {
+        let isPreviewFrontmost = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == previewBundleIdentifier
+        hotkeyService.setPreviewHotkeysEnabled(isPreviewFrontmost)
+
+        if !isPreviewFrontmost, playbackEngine.isActive {
+            stop()
+            statusMessage = "Stopped (Preview not active)"
+        }
     }
 }
