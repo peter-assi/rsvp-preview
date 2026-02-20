@@ -1,0 +1,160 @@
+import Combine
+import Foundation
+import RSVPPreviewReaderCore
+
+@MainActor
+final class AppState: ObservableObject {
+    @Published var settings: ReaderSettings
+    @Published var statusMessage: String = "Ready"
+    @Published var isBusy: Bool = false
+
+    let playbackEngine: PlaybackEngine
+
+    private let settingsStore: SettingsStore
+    private let captureCoordinator: CaptureCoordinator
+    private let hotkeyService: HotkeyService
+    private let overlayWindowController: OverlayWindowController
+    private var cancellables: Set<AnyCancellable> = []
+
+    init(
+        settingsStore: SettingsStore = SettingsStore(),
+        captureCoordinator: CaptureCoordinator = CaptureCoordinator(),
+        hotkeyService: HotkeyService = HotkeyService()
+    ) {
+        self.settingsStore = settingsStore
+        self.captureCoordinator = captureCoordinator
+        self.hotkeyService = hotkeyService
+
+        let loadedSettings = settingsStore.loadSettings()
+        settings = loadedSettings
+
+        let playbackEngine = PlaybackEngine()
+        self.playbackEngine = playbackEngine
+        overlayWindowController = OverlayWindowController(playbackEngine: playbackEngine)
+
+        bindPlayback()
+        configureHotkeys()
+        hotkeyService.registerDefaultHotkeys()
+    }
+
+    func setMode(_ mode: ReaderMode) {
+        settings.mode = mode
+        persistSettings()
+    }
+
+    func setWPM(_ value: Int) {
+        settings.wpm = value
+        persistSettings()
+    }
+
+    func setChunkSize(_ value: Int) {
+        settings.chunkSize = value
+        persistSettings()
+    }
+
+    func setOCREnabled(_ isEnabled: Bool) {
+        settings.ocrEnabled = isEnabled
+        persistSettings()
+    }
+
+    func handleStartOrToggle() {
+        if playbackEngine.isRunning {
+            playbackEngine.pause()
+            statusMessage = "Paused"
+            return
+        }
+
+        if playbackEngine.isPaused {
+            playbackEngine.resume()
+            statusMessage = "Running"
+            return
+        }
+
+        start(mode: settings.mode)
+    }
+
+    func handleStartSelection() {
+        start(mode: .selection)
+    }
+
+    func handleStartDocument() {
+        start(mode: .document)
+    }
+
+    func stop() {
+        playbackEngine.stop()
+        statusMessage = "Stopped"
+    }
+
+    private func start(mode: ReaderMode) {
+        guard !isBusy else {
+            return
+        }
+
+        isBusy = true
+        statusMessage = "Extracting text..."
+
+        let currentSettings = settings.normalized()
+
+        Task {
+            do {
+                let text = try captureCoordinator.captureText(mode: mode, settings: currentSettings)
+                try playbackEngine.start(text: text, settings: currentSettings)
+                statusMessage = "Running"
+            } catch {
+                playbackEngine.stop()
+                statusMessage = error.localizedDescription
+            }
+            isBusy = false
+        }
+    }
+
+    private func bindPlayback() {
+        playbackEngine.$status
+            .sink { [weak self] status in
+                guard let self else {
+                    return
+                }
+
+                switch status {
+                case .running, .paused:
+                    overlayWindowController.show()
+                case .idle, .stopped:
+                    overlayWindowController.hide()
+                }
+            }
+            .store(in: &cancellables)
+    }
+
+    private func configureHotkeys() {
+        hotkeyService.onCommand = { [weak self] command in
+            guard let self else {
+                return
+            }
+
+            Task { @MainActor in
+                switch command {
+                case .togglePlayback:
+                    self.handleStartOrToggle()
+                case .startSelection:
+                    self.handleStartSelection()
+                }
+            }
+        }
+
+        hotkeyService.shouldHandleEscape = { [weak self] in
+            self?.playbackEngine.isActive ?? false
+        }
+
+        hotkeyService.onEscape = { [weak self] in
+            Task { @MainActor in
+                self?.stop()
+            }
+        }
+    }
+
+    private func persistSettings() {
+        settings = settings.normalized()
+        settingsStore.saveSettings(settings)
+    }
+}
