@@ -12,6 +12,7 @@
 ## Selection mode checks
 
 - With Preview frontmost and text selected, `Cmd+Shift+Y` starts reading.
+- With Preview frontmost and text selected, `Space` also toggles start/pause/resume.
 - `Cmd+Shift+Y` pauses and resumes.
 - `Esc` stops playback when overlay is active.
 - With no selection, user sees a clear error.

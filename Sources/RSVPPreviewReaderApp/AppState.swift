@@ -157,6 +157,18 @@ final class AppState: ObservableObject {
             self?.playbackEngine.isActive ?? false
         }
 
+        hotkeyService.shouldHandleSpaceToggle = { [weak self] in
+            guard let self else {
+                return false
+            }
+
+            if self.playbackEngine.isActive {
+                return true
+            }
+
+            return NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.Preview"
+        }
+
         hotkeyService.onEscape = { [weak self] in
             Task { @MainActor in
                 self?.stop()

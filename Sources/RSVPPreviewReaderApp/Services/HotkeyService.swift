@@ -12,6 +12,7 @@ final class HotkeyService {
     var onCommand: ((HotkeyCommand) -> Void)?
     var onEscape: (() -> Void)?
     var shouldHandleEscape: (() -> Bool)?
+    var shouldHandleSpaceToggle: (() -> Bool)?
 
     private var eventHandlerRef: EventHandlerRef?
     private var hotKeyRefs: [UInt32: EventHotKeyRef] = [:]
@@ -26,6 +27,7 @@ final class HotkeyService {
     func registerDefaultHotkeys() {
         registerHotkey(id: 1, keyCode: UInt32(kVK_ANSI_Y), modifiers: UInt32(cmdKey | shiftKey))
         registerHotkey(id: 2, keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(cmdKey | shiftKey))
+        registerHotkey(id: 3, keyCode: UInt32(kVK_Space), modifiers: 0)
     }
 
     private func installHotkeyHandler() {
@@ -106,6 +108,11 @@ final class HotkeyService {
             onCommand?(.togglePlayback)
         case 2:
             onCommand?(.startSelection)
+        case 3:
+            guard shouldHandleSpaceToggle?() == true else {
+                return
+            }
+            onCommand?(.togglePlayback)
         default:
             break
         }

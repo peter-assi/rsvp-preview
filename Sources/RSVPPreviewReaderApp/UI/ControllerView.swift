@@ -109,7 +109,7 @@ struct ControllerView: View {
                 appState.openAccessibilitySettings()
             }
 
-            Text("Hotkeys: Cmd+Shift+Y toggle, Cmd+Shift+S selection, Esc stop")
+            Text("Hotkeys: Space or Cmd+Shift+Y toggle, Cmd+Shift+S selection, Esc stop")
                 .font(.system(size: 11, weight: .regular, design: .rounded))
                 .foregroundStyle(.secondary)
         }
