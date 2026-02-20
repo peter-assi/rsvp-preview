@@ -17,6 +17,7 @@ Initial implementation is in progress with:
 ./scripts/build.sh
 ./scripts/test.sh
 ./scripts/run.sh
+./scripts/generate-icon.sh
 ./scripts/package.sh
 ```
 

@@ -6,6 +6,11 @@ DIST_DIR="$ROOT_DIR/dist"
 APP_NAME="RSVPPreviewReader"
 APP_BUNDLE="$DIST_DIR/${APP_NAME}.app"
 BIN_NAME="rsvp-preview-reader"
+ICON_ICNS="$ROOT_DIR/assets/icon/AppIcon.icns"
+
+if [[ -x "$ROOT_DIR/scripts/generate-icon.sh" ]]; then
+  "$ROOT_DIR/scripts/generate-icon.sh"
+fi
 
 pushd "$ROOT_DIR" >/dev/null
 swift build -c release
@@ -17,6 +22,9 @@ mkdir -p "$APP_BUNDLE/Contents/Resources"
 
 cp "$ROOT_DIR/.build/release/$BIN_NAME" "$APP_BUNDLE/Contents/MacOS/$BIN_NAME"
 chmod +x "$APP_BUNDLE/Contents/MacOS/$BIN_NAME"
+if [[ -f "$ICON_ICNS" ]]; then
+  cp "$ICON_ICNS" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
+fi
 
 cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -31,6 +39,8 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
   <string>local.peter.rsvppreviewreader</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
   <key>CFBundleName</key>
   <string>$APP_NAME</string>
   <key>CFBundlePackageType</key>
