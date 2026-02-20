@@ -7,6 +7,11 @@
 - Tickets marked `parallel` can run concurrently after dependencies are met.
 - Estimates are rough engineering effort for one contributor in Codex.
 
+## Current status
+
+- Completed: `T-001`, `T-002`, `T-003`, `T-004`, `T-005`, `T-007`, `T-008`, `T-010`
+- Implemented baseline, needs manual validation/polish: `T-006`, `T-009`, `T-011`, `T-012`
+
 ## Chunk A: Foundation
 
 ### T-001 Project scaffold and developer workflow
