@@ -1,4 +1,3 @@
-import AppKit
 import Carbon
 import Foundation
 
@@ -16,18 +15,16 @@ final class HotkeyService {
 
     private var eventHandlerRef: EventHandlerRef?
     private var hotKeyRefs: [UInt32: EventHotKeyRef] = [:]
-    private var globalEscapeMonitor: Any?
-    private var localEscapeMonitor: Any?
 
     init() {
         installHotkeyHandler()
-        installEscapeMonitors()
     }
 
     func registerDefaultHotkeys() {
         registerHotkey(id: 1, keyCode: UInt32(kVK_ANSI_Y), modifiers: UInt32(cmdKey | shiftKey))
         registerHotkey(id: 2, keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(cmdKey | shiftKey))
         registerHotkey(id: 3, keyCode: UInt32(kVK_Space), modifiers: 0)
+        registerHotkey(id: 4, keyCode: UInt32(kVK_Escape), modifiers: 0)
     }
 
     private func installHotkeyHandler() {
@@ -72,36 +69,6 @@ final class HotkeyService {
         hotKeyRefs[id] = hotKeyRef
     }
 
-    private func installEscapeMonitors() {
-        globalEscapeMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            Task { @MainActor [weak self] in
-                self?.handlePossibleEscape(event)
-            }
-        }
-
-        localEscapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            self?.handlePossibleEscape(event)
-            return event
-        }
-    }
-
-    private func handlePossibleEscape(_ event: NSEvent) {
-        guard event.keyCode == UInt16(kVK_Escape) else {
-            return
-        }
-
-        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        guard modifiers.isEmpty else {
-            return
-        }
-
-        guard shouldHandleEscape?() == true else {
-            return
-        }
-
-        onEscape?()
-    }
-
     fileprivate func handleRegisteredHotkey(id: UInt32) {
         switch id {
         case 1:
@@ -113,6 +80,11 @@ final class HotkeyService {
                 return
             }
             onCommand?(.togglePlayback)
+        case 4:
+            guard shouldHandleEscape?() == true else {
+                return
+            }
+            onEscape?()
         default:
             break
         }
