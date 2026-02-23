@@ -1,4 +1,5 @@
 import Carbon
+import AppKit
 import Foundation
 
 enum HotkeyCommand {
@@ -15,35 +16,16 @@ final class HotkeyService {
 
     private var eventHandlerRef: EventHandlerRef?
     private var hotKeyRefs: [UInt32: EventHotKeyRef] = [:]
-    private var isPreviewHotkeysEnabled = false
+    private var globalKeyMonitor: Any?
 
     init() {
         installHotkeyHandler()
+        installGlobalKeyMonitor()
     }
 
     func registerDefaultHotkeys() {
-        setPreviewHotkeysEnabled(false)
-    }
-
-    func setPreviewHotkeysEnabled(_ enabled: Bool) {
-        guard enabled != isPreviewHotkeysEnabled else {
-            return
-        }
-
-        isPreviewHotkeysEnabled = enabled
-
-        if enabled {
-            registerHotkey(id: 1, keyCode: UInt32(kVK_ANSI_Y), modifiers: UInt32(cmdKey | shiftKey))
-            registerHotkey(id: 2, keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(cmdKey | shiftKey))
-            registerHotkey(id: 3, keyCode: UInt32(kVK_Space), modifiers: 0)
-            registerHotkey(id: 4, keyCode: UInt32(kVK_Escape), modifiers: 0)
-            return
-        }
-
-        unregisterHotkey(id: 1)
-        unregisterHotkey(id: 2)
-        unregisterHotkey(id: 3)
-        unregisterHotkey(id: 4)
+        registerHotkey(id: 1, keyCode: UInt32(kVK_ANSI_Y), modifiers: UInt32(cmdKey | shiftKey))
+        registerHotkey(id: 2, keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(cmdKey | shiftKey))
     }
 
     private func installHotkeyHandler() {
@@ -92,12 +74,38 @@ final class HotkeyService {
         hotKeyRefs[id] = hotKeyRef
     }
 
-    private func unregisterHotkey(id: UInt32) {
-        guard let ref = hotKeyRefs.removeValue(forKey: id) else {
+    private func installGlobalKeyMonitor() {
+        globalKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            Task { @MainActor [weak self] in
+                self?.handleMonitoredKeyEvent(event)
+            }
+        }
+    }
+
+    private func handleMonitoredKeyEvent(_ event: NSEvent) {
+        if event.isARepeat {
             return
         }
 
-        UnregisterEventHotKey(ref)
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if !modifiers.isEmpty {
+            return
+        }
+
+        if event.keyCode == UInt16(kVK_Space) {
+            guard shouldHandleSpaceToggle?() == true else {
+                return
+            }
+            onCommand?(.togglePlayback)
+            return
+        }
+
+        if event.keyCode == UInt16(kVK_Escape) {
+            guard shouldHandleEscape?() == true else {
+                return
+            }
+            onEscape?()
+        }
     }
 
     fileprivate func handleRegisteredHotkey(id: UInt32) {
@@ -106,16 +114,6 @@ final class HotkeyService {
             onCommand?(.togglePlayback)
         case 2:
             onCommand?(.startSelection)
-        case 3:
-            guard shouldHandleSpaceToggle?() == true else {
-                return
-            }
-            onCommand?(.togglePlayback)
-        case 4:
-            guard shouldHandleEscape?() == true else {
-                return
-            }
-            onEscape?()
         default:
             break
         }

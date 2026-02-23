@@ -39,7 +39,6 @@ final class AppState: ObservableObject {
         bindPlayback()
         configureHotkeys()
         hotkeyService.registerDefaultHotkeys()
-        syncHotkeyRegistrationForFrontmostApp()
         observeFrontmostAppChanges()
     }
 
@@ -148,6 +147,10 @@ final class AppState: ObservableObject {
             }
 
             Task { @MainActor in
+                guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == self.previewBundleIdentifier else {
+                    return
+                }
+
                 switch command {
                 case .togglePlayback:
                     self.handleStartOrToggle()
@@ -192,15 +195,13 @@ final class AppState: ObservableObject {
             }
 
             Task { @MainActor in
-                self.syncHotkeyRegistrationForFrontmostApp()
+                self.stopIfPreviewNotFrontmost()
             }
         }
     }
 
-    private func syncHotkeyRegistrationForFrontmostApp() {
+    private func stopIfPreviewNotFrontmost() {
         let isPreviewFrontmost = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == previewBundleIdentifier
-        hotkeyService.setPreviewHotkeysEnabled(isPreviewFrontmost)
-
         if !isPreviewFrontmost, playbackEngine.isActive {
             stop()
             statusMessage = "Stopped (Preview not active)"
