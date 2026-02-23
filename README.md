@@ -22,6 +22,7 @@ Initial implementation is in progress with:
 ```
 
 `./scripts/run.sh` performs a clean restart by terminating prior `rsvp-preview-reader` instances first.
+`./scripts/build.sh` now also refreshes `/Users/peter.assi/Projects/mentimeter/codex/rsvp-preview/dist/RSVPPreviewReader.app` so launching the app bundle uses the latest code.
 
 ## Planning docs
 

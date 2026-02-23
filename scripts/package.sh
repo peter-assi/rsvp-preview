@@ -7,6 +7,11 @@ APP_NAME="RSVPPreviewReader"
 APP_BUNDLE="$DIST_DIR/${APP_NAME}.app"
 BIN_NAME="rsvp-preview-reader"
 ICON_ICNS="$ROOT_DIR/assets/icon/AppIcon.icns"
+BUILD_STAMP="$(date +%Y%m%d%H%M%S)"
+
+# Ensure stale instances are not kept alive while packaging a new app bundle.
+pkill -x "$BIN_NAME" >/dev/null 2>&1 || true
+osascript -e "tell application \"$APP_NAME\" to quit" >/dev/null 2>&1 || true
 
 if [[ -x "$ROOT_DIR/scripts/generate-icon.sh" ]]; then
   "$ROOT_DIR/scripts/generate-icon.sh"
@@ -48,7 +53,7 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<PLIST
   <key>CFBundleShortVersionString</key>
   <string>0.1.0</string>
   <key>CFBundleVersion</key>
-  <string>1</string>
+  <string>$BUILD_STAMP</string>
   <key>LSMinimumSystemVersion</key>
   <string>14.0</string>
   <key>NSAppleEventsUsageDescription</key>
