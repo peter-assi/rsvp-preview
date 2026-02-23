@@ -21,6 +21,8 @@ Initial implementation is in progress with:
 ./scripts/package.sh
 ```
 
+`./scripts/run.sh` performs a clean restart by terminating prior `rsvp-preview-reader` instances first.
+
 ## Planning docs
 
 - PRD: `/Users/peter.assi/Projects/mentimeter/codex/rsvp-preview/PRD.md`
