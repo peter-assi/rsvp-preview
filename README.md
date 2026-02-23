@@ -10,6 +10,7 @@ Initial implementation is in progress with:
 - Selection/document capture services (AX + copy fallback + PDFKit + OCR)
 - Overlay playback window, controller UI, and global hotkeys
 - `Space`/`Esc` handled via non-consuming key monitor in Preview context only
+- Playback auto-pauses and overlay hides when Preview loses focus
 
 ## Quickstart
 

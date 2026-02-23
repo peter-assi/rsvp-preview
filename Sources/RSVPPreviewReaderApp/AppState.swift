@@ -19,6 +19,7 @@ final class AppState: ObservableObject {
     private let previewBundleIdentifier = "com.apple.Preview"
     private var cancellables: Set<AnyCancellable> = []
     private var workspaceObserver: NSObjectProtocol?
+    private var didAutoPauseForPreviewFocusLoss = false
 
     init(
         settingsStore: SettingsStore = SettingsStore(),
@@ -40,6 +41,7 @@ final class AppState: ObservableObject {
         configureHotkeys()
         hotkeyService.registerDefaultHotkeys()
         observeFrontmostAppChanges()
+        handlePreviewContextChange()
     }
 
     func setMode(_ mode: ReaderMode) {
@@ -130,12 +132,7 @@ final class AppState: ObservableObject {
                     return
                 }
 
-                switch status {
-                case .running, .paused:
-                    overlayWindowController.show()
-                case .idle, .stopped:
-                    overlayWindowController.hide()
-                }
+                self.updateOverlayVisibility(for: status)
             }
             .store(in: &cancellables)
     }
@@ -195,16 +192,45 @@ final class AppState: ObservableObject {
             }
 
             Task { @MainActor in
-                self.stopIfPreviewNotFrontmost()
+                self.handlePreviewContextChange()
             }
         }
     }
 
-    private func stopIfPreviewNotFrontmost() {
+    private func handlePreviewContextChange() {
         let isPreviewFrontmost = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == previewBundleIdentifier
-        if !isPreviewFrontmost, playbackEngine.isActive {
-            stop()
-            statusMessage = "Stopped (Preview not active)"
+
+        if !isPreviewFrontmost {
+            if playbackEngine.isRunning {
+                playbackEngine.pause()
+                didAutoPauseForPreviewFocusLoss = true
+                statusMessage = "Paused (Preview not active)"
+            }
+
+            overlayWindowController.hide()
+            return
+        }
+
+        if didAutoPauseForPreviewFocusLoss {
+            statusMessage = "Paused (return focus to Preview and press Space to resume)"
+            didAutoPauseForPreviewFocusLoss = false
+        }
+
+        updateOverlayVisibility(for: playbackEngine.status)
+    }
+
+    private func updateOverlayVisibility(for status: PlaybackStatus) {
+        let isPreviewFrontmost = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == previewBundleIdentifier
+        guard isPreviewFrontmost else {
+            overlayWindowController.hide()
+            return
+        }
+
+        switch status {
+        case .running, .paused:
+            overlayWindowController.show()
+        case .idle, .stopped:
+            overlayWindowController.hide()
         }
     }
 }

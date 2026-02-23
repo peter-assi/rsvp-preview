@@ -15,6 +15,8 @@
 - With Preview frontmost and text selected, `Space` also toggles start/pause/resume.
 - `Cmd+Shift+Y` pauses and resumes.
 - Outside Preview, hotkeys do not trigger and do not consume key presses.
+- When switching away from Preview mid-playback, reading auto-pauses and overlay hides.
+- Returning to Preview shows paused state; `Space` resumes.
 - `Esc` stops playback when overlay is active.
 - With no selection, user sees a clear error.
 
