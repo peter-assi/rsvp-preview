@@ -161,14 +161,6 @@ final class AppState: ObservableObject {
             self?.playbackEngine.isActive ?? false
         }
 
-        hotkeyService.shouldHandleSpaceToggle = { [weak self] in
-            guard let self else {
-                return false
-            }
-
-            return NSWorkspace.shared.frontmostApplication?.bundleIdentifier == self.previewBundleIdentifier
-        }
-
         hotkeyService.onEscape = { [weak self] in
             Task { @MainActor in
                 self?.stop()
@@ -199,6 +191,7 @@ final class AppState: ObservableObject {
 
     private func handlePreviewContextChange() {
         let isPreviewFrontmost = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == previewBundleIdentifier
+        hotkeyService.setPreviewScopedHotkeysEnabled(isPreviewFrontmost)
 
         if !isPreviewFrontmost {
             if playbackEngine.isRunning {

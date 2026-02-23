@@ -9,7 +9,7 @@ Initial implementation is in progress with:
 - ReaderCore parity port from the Chrome extension
 - Selection/document capture services (AX + copy fallback + PDFKit + OCR)
 - Overlay playback window, controller UI, and global hotkeys
-- `Space`/`Esc` handled via non-consuming key monitor in Preview context only
+- `Space`/`Esc` registered as global hotkeys only while Preview is frontmost
 - Playback auto-pauses and overlay hides when Preview loses focus
 
 ## Quickstart
